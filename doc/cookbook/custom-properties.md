@@ -29,7 +29,7 @@ class CustomPropertyListener implements EventSubscriberInterface
         $document->set('custom', $custom);
     }
     
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             PostTransformEvent::class => 'addCustomProperty',
