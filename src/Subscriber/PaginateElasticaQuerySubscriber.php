@@ -103,7 +103,7 @@ class PaginateElasticaQuerySubscriber implements EventSubscriberInterface
     protected function getSortDirection(string $sortField, array $options = []): string
     {
         $dir = 'asc';
-        $sortDirection = $this->getFromRequest($options['sortDirectionParameterName']);
+        $sortDirection = $this->getFromRequest($options['sortDirectionParameterName'] ?? null);
 
         if (empty($sortDirection) && isset($options['defaultSortDirection'])) {
             $sortDirection = $options['defaultSortDirection'];
