@@ -102,6 +102,26 @@ class PaginateElasticaQuerySubscriberTest extends TestCase
         $this->assertSame($expected, $query->getParam('sort'));
     }
 
+    public function testShouldUseDefaultDirectionWithoutDirectionParameterName(): void
+    {
+        $subscriber = new PaginateElasticaQuerySubscriber($this->getRequestStack(new Request()));
+        $query = new Query();
+        $adapter = $this->getAdapterMock();
+        $adapter->method('getQuery')->willReturn($query);
+        $adapter->method('getResults')->willReturn($this->getResultSetMock());
+
+        $event = new ItemsEvent(0, 10, $this->createMock(ArgumentAccessInterface::class));
+        $event->target = $adapter;
+        $event->options = [
+            'defaultSortFieldName' => 'createdAt',
+            'defaultSortDirection' => 'desc',
+        ];
+
+        $subscriber->items($event);
+
+        $this->assertSame(['createdAt' => ['order' => 'desc']], $query->getParam('sort'));
+    }
+
     public function testShouldThrowIfFieldIsNotWhitelisted(): void
     {
         $subscriber = new PaginateElasticaQuerySubscriber($this->getRequestStack(new Request(['ord' => 'owner'])));
