@@ -12,6 +12,7 @@ in 7.x versions.
 * `ElasticaLogger` now implements `ResetInterface`.
 * `Client::reset()` no longer detaches the stopwatch, so profiling keeps working after a reset.
 * The `AsyncPersistPage` handler is registered when `messenger` is enabled, unless the application has its own.
+* Fixed the `async` pager persister writing through the alias, into the previous index, instead of into the index being populated.
 
 ### 7.2.0 (2026-06-01)
 * Added Elasticsearch 9 and Elastica 9 support.
