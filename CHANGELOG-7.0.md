@@ -11,6 +11,7 @@ in 7.x versions.
 * Tagged the clients, `fos_elastica.logger` and `fos_elastica.data_collector` with `kernel.reset` so their state is cleared between requests in long-running processes (FrankenPHP, RoadRunner, Messenger workers).
 * `ElasticaLogger` now implements `ResetInterface`.
 * `Client::reset()` no longer detaches the stopwatch, so profiling keeps working after a reset.
+* The `AsyncPersistPage` handler is registered when `messenger` is enabled, unless the application has its own.
 
 ### 7.2.0 (2026-06-01)
 * Added Elasticsearch 9 and Elastica 9 support.
