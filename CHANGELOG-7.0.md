@@ -7,6 +7,10 @@ in 7.x versions.
 ### 7.2.1 (2026-xx-xx)
 * Added priority flag for index templates.
 * Fixed a memory leak with the `async` pager persister: the listeners registered for a pager are removed once it is persisted.
+* Added the `id_range` pagination mode to the Doctrine ORM provider: pages by blocks of identifiers instead of offsets.
+* Tagged the clients, `fos_elastica.logger` and `fos_elastica.data_collector` with `kernel.reset` so their state is cleared between requests in long-running processes (FrankenPHP, RoadRunner, Messenger workers).
+* `ElasticaLogger` now implements `ResetInterface`.
+* `Client::reset()` no longer detaches the stopwatch, so profiling keeps working after a reset.
 
 ### 7.2.0 (2026-06-01)
 * Added Elasticsearch 9 and Elastica 9 support.

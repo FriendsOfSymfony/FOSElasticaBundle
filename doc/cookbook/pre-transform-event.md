@@ -35,7 +35,7 @@ class PreTransformListener implements EventSubscriberInterface
         $this->anotherService->reloadTranslation($event->getObject());
     }
     
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             PreTransformEvent::class => 'doPreTransform',
