@@ -50,18 +50,28 @@ final class InPlacePagerPersister implements PagerPersisterInterface
             $pager = $event->getPager();
             $options = $event->getOptions();
 
-            $lastPage = \min($options['last_page'], $pager->getNbPages());
-            $page = $pager->getCurrentPage();
-            do {
+            foreach (self::getPages($pager->getCurrentPage(), \min($options['last_page'], $pager->getNbPages()), $options) as $page) {
                 $pager->setCurrentPage($page);
 
                 $this->insertPage($page, $pager, $objectPersister, $options);
-
-                ++$page;
-            } while ($page <= $lastPage);
+            }
         } finally {
             $this->dispatcher->dispatch(new PostPersistEvent($pager, $objectPersister, $options));
         }
+    }
+
+    /**
+     * The pages to persist, the first one at least: from the last to the first with the "reverse" option.
+     *
+     * @phpstan-param TPagerPersisterOptions $options
+     *
+     * @return list<int>
+     */
+    private static function getPages(int $firstPage, int $lastPage, array $options): array
+    {
+        $pages = \range($firstPage, \max($firstPage, $lastPage));
+
+        return ($options['reverse'] ?? false) ? \array_reverse($pages) : $pages;
     }
 
     /**

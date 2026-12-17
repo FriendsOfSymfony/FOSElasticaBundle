@@ -46,20 +46,15 @@ final class AsyncPagerPersister implements PagerPersisterInterface
 
         $pager->setCurrentPage($options['first_page']);
 
-        $lastPage = \min($options['last_page'], $pager->getNbPages());
-        $page = $pager->getCurrentPage();
-
         if (null !== $this->indexManager && isset($options['indexName'])) {
             // With an alias, the populate fills a new index that only this process knows by its name:
             // through the alias, the workers would write into the previous index, deleted once the alias switches
             $options['target_index_name'] = $this->indexManager->getIndex($options['indexName'])->getName();
         }
 
-        do {
+        foreach (self::getPages($pager->getCurrentPage(), \min($options['last_page'], $pager->getNbPages()), $options) as $page) {
             $this->messageBus->dispatch(new AsyncPersistPage($page, $options));
-
-            ++$page;
-        } while ($page <= $lastPage);
+        }
     }
 
     /**
@@ -91,6 +86,20 @@ final class AsyncPagerPersister implements PagerPersisterInterface
         } finally {
             $index?->restoreName();
         }
+    }
+
+    /**
+     * The pages to persist, the first one at least: from the last to the first with the "reverse" option.
+     *
+     * @phpstan-param TPagerPersisterOptions $options
+     *
+     * @return list<int>
+     */
+    private static function getPages(int $firstPage, int $lastPage, array $options): array
+    {
+        $pages = \range($firstPage, \max($firstPage, $lastPage));
+
+        return ($options['reverse'] ?? false) ? \array_reverse($pages) : $pages;
     }
 
     /**

@@ -41,6 +41,8 @@ $ ./bin/console messenger:consume elastica
 $ ./bin/console fos:elastica:populate --pager-persister=async --max-per-page=1000
 ```
 
+With `--reverse`, the pages are queued from the last to the first, so the workers persist the last pages first.
+
 _**Note:** the command returns once every page is queued, and finishes the populate right away: with `use_alias`,
 the alias switches to the new index while the workers are still filling it. Wait for the queue to be consumed before
 relying on the index._
