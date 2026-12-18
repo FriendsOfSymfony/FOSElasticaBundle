@@ -262,7 +262,8 @@ fos_elastica:
 
 A page holds at most `--max-per-page` rows: fewer, or none, where identifiers are missing, so it suits
 auto-incremented identifiers. The pages are in identifier order, and rows created during the populate
-above its last page are left to the listener.
+above its last page are left to the listener. Run the populate with `--reverse` to persist the last pages
+first, the newest rows with auto-incremented identifiers.
 
 ### Changing the document identifier
 

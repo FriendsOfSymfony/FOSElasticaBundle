@@ -24,6 +24,7 @@ namespace FOS\ElasticaBundle\Event;
  *     first_page: int,
  *     max_per_page: int,
  *     last_page?: int,
+ *     reverse?: bool,
  *     indexName?: string,
  *     target_index_name?: string,
  *     pager_persister: string

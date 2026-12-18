@@ -54,6 +54,26 @@ class AsyncPagerPersisterTest extends TestCase
         $sut->insert($pager);
     }
 
+    public function testInsertDispatchesThePagesFromTheLastWithReverse(): void
+    {
+        $pages = [];
+        $messageBus = $this->createMock(MessageBusInterface::class);
+        $messageBus->method('dispatch')->willReturnCallback(static function (AsyncPersistPage $message) use (&$pages): Envelope {
+            $pages[] = $message->getPage();
+
+            return new Envelope($message);
+        });
+        $pager = $this->createMock(PagerInterface::class);
+        $pager->method('getMaxPerPage')->willReturn(10);
+        $pager->method('getCurrentPage')->willReturn(1);
+        $pager->method('getNbPages')->willReturn(3);
+
+        $sut = new AsyncPagerPersister(new PagerPersisterRegistry(new ServiceLocator([])), $this->createMock(PagerProviderRegistry::class), $messageBus);
+        $sut->insert($pager, ['indexName' => 'index', 'max_per_page' => 10, 'reverse' => true]);
+
+        $this->assertSame([3, 2, 1], $pages);
+    }
+
     public function testInsertTargetsThePopulatedIndex(): void
     {
         $index = $this->createIndex();

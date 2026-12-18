@@ -235,6 +235,32 @@ class InPlacePagerPersisterTest extends TestCase
         $persister->insert($pager, $options);
     }
 
+    public function testShouldCallObjectPersisterInsertManyMethodFromTheLastPageWithReverse(): void
+    {
+        $options = ['indexName' => 'theIndex', 'max_per_page' => 2, 'reverse' => true];
+
+        $firstPage = [new \stdClass(), new \stdClass()];
+        $secondPage = [new \stdClass(), new \stdClass()];
+        $thirdPage = [new \stdClass()];
+
+        $objects = [$firstPage[0], $firstPage[1], $secondPage[0], $secondPage[1], $thirdPage[0]];
+
+        $objectPersisterMock = $this->createObjectPersisterMock();
+        $objectPersisterMock
+            ->expects($this->exactly(3))
+            ->method('insertMany')
+            ->withConsecutive([$this->identicalTo($thirdPage)], [$this->identicalTo($secondPage)], [$this->identicalTo($firstPage)])
+        ;
+
+        $registryMock = $this->createPersisterRegistryStub($objectPersisterMock);
+
+        $persister = new InPlacePagerPersister($registryMock, new EventDispatcher());
+
+        $pager = $this->createPager($objects);
+
+        $persister->insert($pager, $options);
+    }
+
     public function testShouldCallObjectPersisterInsertManyMethodOnlyForSecondPage(): void
     {
         $options = [
