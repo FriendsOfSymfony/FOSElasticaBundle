@@ -42,22 +42,19 @@ fos_elastica:
                 groups: [elastica]
 ```
 
-And inside the User class:
+With the Symfony Serializer, add the group to the property using a PHP attribute:
 
 ```php
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
 
-class User {
-
-    /**
-     * @Groups({"elastica"})
-     *
-     * @var string
-     */
-    private $username;
-    
+class User
+{
+    #[Groups(['elastica'])]
+    public string $username;
 }
 ```
+
+For JMS Serializer, replace the import with `use JMS\Serializer\Annotation\Groups;` and keep `#[Groups(['elastica'])]`.
 
 In addition the JMS Serializer allows you to specify options for version and whether to serialize null
 
