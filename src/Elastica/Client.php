@@ -208,17 +208,18 @@ class Client extends BaseClient implements ResetInterface
             return;
         }
 
-        $uri = $this->getLastRequest()?->getUri();
+        $request = $this->getLastRequest();
 
-        if (null === $uri) {
+        if (null === $request) {
             return;
         }
 
+        $uri = $request->getUri();
         $connectionArray = [
             'host' => $uri->getHost(),
             'port' => $uri->getPort(),
             'transport' => $uri->getScheme(),
-            'headers' => $this->getLastRequest()?->getHeaders() ?? [],
+            'headers' => $request->getHeaders(),
         ];
 
         $this->_logger->logQuery($path, $method, $data, $queryTime, $connectionArray, $query, $engineMS, $itemCount);
