@@ -11,6 +11,7 @@
 
 namespace FOS\ElasticaBundle\Doctrine\PHPCR;
 
+use Doctrine\ODM\PHPCR\DocumentRepository;
 use FOS\ElasticaBundle\Doctrine\AbstractElasticaToModelTransformer;
 
 /**
@@ -30,12 +31,9 @@ class ElasticaToModelTransformer extends AbstractElasticaToModelTransformer
      */
     protected function findByIdentifiers(array $identifierValues, bool $hydrate): array
     {
-        // @phpstan-ignore-next-line The call is \Doctrine\ODM\PHPCR\DocumentRepository::findMany()
-        $documents = $this->registry
-            ->getManager()
-            ->getRepository($this->objectClass)
-            ->findMany($identifierValues)
-        ;
+        /** @var DocumentRepository $repository */
+        $repository = $this->registry->getManager()->getRepository($this->objectClass);
+        $documents = $repository->findMany($identifierValues);
 
         // phpcr-odm < 3.0 returns a Collection, 3.0+ returns an array.
         return \is_array($documents) ? $documents : $documents->toArray();
