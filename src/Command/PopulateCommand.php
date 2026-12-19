@@ -65,6 +65,7 @@ class PopulateCommand extends Command
             ->addOption('first-page', null, InputOption::VALUE_REQUIRED, 'The pager\'s page to start population from. Including the given page.', 1)
             ->addOption('last-page', null, InputOption::VALUE_REQUIRED, 'The pager\'s page to end population on. Including the given page.', null)
             ->addOption('max-per-page', null, InputOption::VALUE_REQUIRED, 'The pager\'s page size', 100)
+            ->addOption('reverse', null, InputOption::VALUE_NONE, 'Persist the pages from the last to the first')
             ->addOption('pager-persister', null, InputOption::VALUE_REQUIRED, 'The pager persister to be used to populate the index', InPlacePagerPersister::NAME)
 
             ->setDescription('Populates search indexes from providers')
@@ -102,6 +103,10 @@ class PopulateCommand extends Command
 
         if ($input->getOption('last-page')) {
             $options['last_page'] = $input->getOption('last-page');
+        }
+
+        if ($input->getOption('reverse')) {
+            $options['reverse'] = true;
         }
 
         if ($input->isInteractive() && $reset && 1 < $options['first_page']) {

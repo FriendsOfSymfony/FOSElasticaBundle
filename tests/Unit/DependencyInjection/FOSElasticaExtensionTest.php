@@ -17,6 +17,7 @@ use FOS\ElasticaBundle\Doctrine\MongoDBPagerProvider;
 use FOS\ElasticaBundle\Doctrine\ORMPagerProvider;
 use FOS\ElasticaBundle\Doctrine\PHPCRPagerProvider;
 use FOS\ElasticaBundle\Doctrine\RegisterListenersService;
+use FOS\ElasticaBundle\Message\Handler\AsyncPersistPageHandler;
 use FOS\ElasticaBundle\Persister\InPlacePagerPersister;
 use FOS\ElasticaBundle\Persister\Listener\FilterObjectsListener;
 use FOS\ElasticaBundle\Persister\PagerPersisterRegistry;
@@ -27,6 +28,7 @@ use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Yaml\Yaml;
@@ -520,6 +522,83 @@ class FOSElasticaExtensionTest extends TestCase
         $this->assertFalse($container->hasDefinition('fos_elastica.listener.acme_index'));
     }
 
+    public function testShouldOnlyPageByIdRangeWithOrm(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "id_range" pagination mode of index "acme_index" is only supported by the "orm" driver.');
+
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', true);
+
+        (new FOSElasticaExtension())->load([
+            'fos_elastica' => [
+                'clients' => ['default' => ['hosts' => ['a_host:a_port']]],
+                'indexes' => [
+                    'acme_index' => [
+                        'persistence' => [
+                            'driver' => 'mongodb',
+                            'model' => 'theModelClass',
+                            'provider' => ['pagination_mode' => 'id_range'],
+                        ],
+                        'properties' => ['text' => null],
+                    ],
+                ],
+            ],
+        ], $container);
+    }
+
+    public function testShouldRegisterAsyncPersistPageHandlerWithMessenger(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', true);
+
+        $extension = new FOSElasticaExtension();
+        $extension->load([
+            'fos_elastica' => [
+                'clients' => ['default' => ['hosts' => ['a_host:a_port']]],
+                'messenger' => null,
+                'indexes' => ['acme_index' => ['properties' => ['text' => null]]],
+            ],
+        ], $container);
+
+        $handler = $container->getDefinition(AsyncPersistPageHandler::class);
+        $this->assertEquals([new Reference('fos_elastica.async_pager_persister')], $handler->getArguments());
+        $this->assertTrue($handler->hasTag('messenger.message_handler'));
+    }
+
+    public function testShouldRegisterAsyncDoctrineORMListener(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', true);
+
+        $extension = new FOSElasticaExtension();
+        $extension->load([$this->getAsyncListenerConfig(true)], $container);
+
+        $listener = $container->getDefinition('fos_elastica.listener.acme_index');
+        $this->assertEquals(new Reference('fos_elastica.async_object_persister.acme_index'), $listener->getArgument(0));
+
+        $persister = $container->getDefinition('fos_elastica.async_object_persister.acme_index');
+        $this->assertEquals(new Reference('fos_elastica.object_persister.acme_index'), $persister->getArgument(0));
+        $this->assertSame('acme_index', $persister->getArgument(2));
+        $this->assertSame('id', $persister->getArgument(3));
+        $this->assertFalse($persister->hasTag('fos_elastica.persister'));
+
+        $handler = $container->getDefinition('fos_elastica.async_persist_objects_handler');
+        $this->assertEquals([
+            'acme_index' => ['registry' => new Reference('doctrine'), 'model' => 'theModelClass', 'identifier' => 'id'],
+        ], $handler->getArgument(2));
+        $this->assertCount(3, $handler->getTag('messenger.message_handler'));
+    }
+
+    public function testShouldRequireMessengerForAsyncListener(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The async listener of index "acme_index" requires Messenger support');
+
+        $extension = new FOSElasticaExtension();
+        $extension->load([$this->getAsyncListenerConfig(false)], new ContainerBuilder(new ParameterBag(['kernel.debug' => true])));
+    }
+
     public function testIndexTemplates(): void
     {
         $container = new ContainerBuilder();
@@ -561,6 +640,36 @@ class FOSElasticaExtensionTest extends TestCase
             $tag
         );
         $this->assertTrue($container->hasDefinition('fos_elastica.index_template.some_index_template'));
+    }
+
+    public function testStatefulServicesAreTaggedForKernelReset(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', true);
+
+        $extension = new FOSElasticaExtension();
+        $extension->load(
+            [
+                'fos_elastica' => [
+                    'clients' => [
+                        'default' => ['hosts' => ['a_host:a_port']],
+                        'secondary' => ['hosts' => ['another_host:a_port']],
+                    ],
+                    'indexes' => [
+                        'some_index' => [],
+                    ],
+                ],
+            ],
+            $container
+        );
+
+        foreach (['fos_elastica.client.default', 'fos_elastica.client.secondary', 'fos_elastica.logger', 'fos_elastica.data_collector'] as $serviceId) {
+            $this->assertSame(
+                [['method' => 'reset']],
+                $container->getDefinition($serviceId)->getTag('kernel.reset'),
+                \sprintf('Service "%s" should be tagged with "kernel.reset".', $serviceId)
+            );
+        }
     }
 
     public function testShouldRegisterCustomRepositoryAsService()
@@ -655,5 +764,25 @@ class FOSElasticaExtensionTest extends TestCase
         $this->assertInstanceOf(Definition::class, $locatorDefinition);
         $locatorArguments = $locatorDefinition->getArguments();
         $this->assertEmpty($locatorArguments[0]);
+    }
+
+    private function getAsyncListenerConfig(bool $messenger): array
+    {
+        return [
+            'clients' => [
+                'default' => ['hosts' => ['a_host:a_port']],
+            ],
+            'messenger' => ['enabled' => $messenger],
+            'indexes' => [
+                'acme_index' => [
+                    'persistence' => [
+                        'driver' => 'orm',
+                        'model' => 'theModelClass',
+                        'listener' => ['async' => true],
+                    ],
+                    'properties' => ['text' => null],
+                ],
+            ],
+        ];
     }
 }

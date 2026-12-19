@@ -244,6 +244,27 @@ fos_elastica:
                     batch_size: 10
 ```
 
+### Paging by identifier ranges
+
+The Doctrine ORM provider pages with offsets: each page reads and skips every row before it, so the
+populate slows down as it goes on large tables. With a single integer identifier, it can page by blocks
+of identifiers instead: page N holds the rows whose identifier is in `](N - 1) * size, N * size]`,
+a primary key range scan that costs the same on every page.
+
+```yaml
+fos_elastica:
+    indexes:
+        user:
+            persistence:
+                provider:
+                    pagination_mode: id_range # default: offset
+```
+
+A page holds at most `--max-per-page` rows: fewer, or none, where identifiers are missing, so it suits
+auto-incremented identifiers. The pages are in identifier order, and rows created during the populate
+above its last page are left to the listener. Run the populate with `--reverse` to persist the last pages
+first, the newest rows with auto-incremented identifiers.
+
 ### Changing the document identifier
 
 By default, ElasticaBundle will use the `id` field of your entities as
@@ -324,6 +345,34 @@ fos_elastica:
                 listener:
                     defer: true
 ```
+
+### Index update from a Messenger worker
+
+To take Elasticsearch out of the request entirely, the listener can send the changes to
+[Symfony Messenger](https://symfony.com/doc/current/messenger.html) instead. Only the identifiers
+are sent: a worker reloads the objects and indexes their state at that time, skipping the ones
+removed or no longer indexable since.
+
+```yaml
+fos_elastica:
+    messenger: ~ # the bus defaults to messenger.default_bus
+    indexes:
+        user:
+            persistence:
+                listener:
+                    async: true
+
+framework:
+    messenger:
+        routing:
+            FOS\ElasticaBundle\Message\AsyncInsertObjects: async
+            FOS\ElasticaBundle\Message\AsyncReplaceObjects: async
+            FOS\ElasticaBundle\Message\AsyncDeleteObjects: async
+```
+
+The messages are sent on `postFlush`. A flush wrapped in a wider transaction is not committed yet
+at that point, so a worker could miss the new rows: flush outside explicit transactions, or hold
+the messages back until the commit.
 
 Logging Errors
 --------------
