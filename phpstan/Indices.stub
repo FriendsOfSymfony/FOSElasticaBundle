@@ -1,0 +1,92 @@
+<?php
+
+namespace Elastic\Elasticsearch\Endpoints;
+
+use Elastic\Elasticsearch\Response\Elasticsearch;
+use Http\Promise\Promise;
+
+// Older 8.x clients mark optional parameters as required. Use the corrected 8.19 shapes.
+class Indices
+{
+    /**
+     * @param array{
+     *     index: string|array<string>,
+     *     timeout?: int|string,
+     *     master_timeout?: int|string,
+     *     ignore_unavailable?: bool,
+     *     allow_no_indices?: bool,
+     *     expand_wildcards?: string,
+     *     wait_for_active_shards?: string,
+     *     pretty?: bool,
+     *     human?: bool,
+     *     error_trace?: bool,
+     *     source?: string,
+     *     filter_path?: string|array<string>,
+     * } $params
+     *
+     * @return Elasticsearch|Promise
+     */
+    public function close(array $params = []) {}
+
+    /**
+     * @param array{
+     *     index: string|array<string>,
+     *     timeout?: int|string,
+     *     master_timeout?: int|string,
+     *     ignore_unavailable?: bool,
+     *     allow_no_indices?: bool,
+     *     expand_wildcards?: string,
+     *     pretty?: bool,
+     *     human?: bool,
+     *     error_trace?: bool,
+     *     source?: string,
+     *     filter_path?: string|array<string>,
+     * } $params
+     *
+     * @return Elasticsearch|Promise
+     */
+    public function delete(array $params = []) {}
+
+    /**
+     * @param array{
+     *     name?: string|array<string>,
+     *     index?: string|array<string>,
+     *     ignore_unavailable?: bool,
+     *     allow_no_indices?: bool,
+     *     expand_wildcards?: string,
+     *     local?: bool,
+     *     pretty?: bool,
+     *     human?: bool,
+     *     error_trace?: bool,
+     *     source?: string,
+     *     filter_path?: string|array<string>,
+     * } $params
+     *
+     * @return Elasticsearch|Promise
+     */
+    public function getAlias(array $params = []) {}
+
+    /**
+     * @param array{
+     *     timeout?: int|string,
+     *     master_timeout?: int|string,
+     *     pretty?: bool,
+     *     human?: bool,
+     *     error_trace?: bool,
+     *     source?: string,
+     *     filter_path?: string|array<string>,
+     *     body: string|array<mixed>,
+     * } $params
+     *
+     * @return Elasticsearch|Promise
+     */
+    public function updateAliases(array $params = []) {}
+}
+
+namespace Elastic\Elasticsearch\Response;
+
+class Elasticsearch {}
+
+namespace Http\Promise;
+
+interface Promise {}
