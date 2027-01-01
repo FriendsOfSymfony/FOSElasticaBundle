@@ -71,7 +71,7 @@ class RawPaginatorAdapter implements PaginatorAdapterInterface
     public function getAggregations(): array
     {
         if (null === $this->aggregations) {
-            $this->aggregations = $this->searchable->search($this->query)->getAggregations();
+            $this->aggregations = $this->searchable->search($this->query, $this->options)->getAggregations();
         }
 
         return $this->aggregations;
@@ -80,7 +80,7 @@ class RawPaginatorAdapter implements PaginatorAdapterInterface
     public function getSuggests(): array
     {
         if (null === $this->suggests) {
-            $this->suggests = $this->searchable->search($this->query)->getSuggests();
+            $this->suggests = $this->searchable->search($this->query, $this->options)->getSuggests();
         }
 
         return $this->suggests;
@@ -89,7 +89,7 @@ class RawPaginatorAdapter implements PaginatorAdapterInterface
     public function getMaxScore(): float
     {
         if (null === $this->maxScore) {
-            $this->maxScore = $this->searchable->search($this->query)->getMaxScore();
+            $this->maxScore = $this->searchable->search($this->query, $this->options)->getMaxScore();
         }
 
         return $this->maxScore;
