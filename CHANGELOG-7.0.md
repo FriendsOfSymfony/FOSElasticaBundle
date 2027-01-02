@@ -4,7 +4,7 @@ CHANGELOG for 7.x
 This changelog references the relevant changes (bug and security fixes) done
 in 7.x versions.
 
-### 7.2.1 (2026-xx-xx)
+### 7.3.0 (2027-01-02)
 * Added priority flag for index templates.
 * Fixed a memory leak with the `async` pager persister: the listeners registered for a pager are removed once it is persisted.
 * Added the `id_range` pagination mode to the Doctrine ORM provider: pages by blocks of identifiers instead of offsets.
