@@ -94,12 +94,12 @@ class RawPaginatorAdapterTest extends UnitTestHelper
         ;
 
         $query = new Query();
-        $options = [];
+        $options = ['routing' => 'shop-42'];
         $searchable = $this->mockSearchable();
         $searchable
             ->expects($this->exactly(1))
             ->method('search')
-            ->with($query)
+            ->with($query, $options)
             ->willReturn($resultSet)
         ;
 
